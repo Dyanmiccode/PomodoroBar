@@ -1,0 +1,47 @@
+name: Release PomodoroBar
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    env:
+      TAG: v1.0.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify the Apple silicon app
+        run: |
+          set -euo pipefail
+          export DEVELOPER_DIR="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer"
+          xcrun --show-sdk-version
+          ./build.sh
+          plutil -lint PomodoroBar.app/Contents/Info.plist
+          codesign --verify --strict PomodoroBar.app
+          lipo -verify_arch arm64 PomodoroBar.app/Contents/MacOS/PomodoroBar
+          ditto -c -k --keepParent PomodoroBar.app "PomodoroBar-$TAG-macOS-arm64.zip"
+          unzip -tq "PomodoroBar-$TAG-macOS-arm64.zip"
+          shasum -a 256 "PomodoroBar-$TAG-macOS-arm64.zip" > SHA256SUMS.txt
+      - name: Publish the app and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "PomodoroBar $TAG" \
+            "PomodoroBar-$TAG-macOS-arm64.zip" SHA256SUMS.txt --notes-file - <<'NOTES'
+          Start a 25-minute focus session from the Mac menu bar. The countdown keeps running when you close the Liquid Glass panel.
+
+          - Click the timer to see progress, pause, resume or reset. Right-click for quick controls.
+          - Choose a local MP3 to loop during focus sessions. Playback pauses with the timer.
+          - Mute the music independently of the completion beep. PomodoroBar remembers your track and mute setting.
+
+          **Install on Apple silicon with macOS 26 or later**
+
+          Download **PomodoroBar-v1.0.0-macOS-arm64.zip** below, unzip it and move **PomodoroBar.app** to Applications. Open it and look for **25:00** in the menu bar.
+
+          The app is ad hoc signed and has no Apple notarisation. macOS may block the first launch. The README includes local build instructions.
+          NOTES
