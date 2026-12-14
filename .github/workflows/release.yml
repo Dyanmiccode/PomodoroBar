@@ -14,13 +14,14 @@ jobs:
     env:
       TAG: v1.0.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Build and verify the Apple silicon app
         run: |
           set -euo pipefail
           export DEVELOPER_DIR="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer"
           xcrun --show-sdk-version
-          ./build.sh
+          trap 'echo "::error::Failed $BASH_COMMAND"' ERR
+          ./build.sh 2>build.log || { head -20 build.log | while read -r line; do echo "::error::$line"; done; exit 1; }
           plutil -lint PomodoroBar.app/Contents/Info.plist
           codesign --verify --strict PomodoroBar.app
           lipo -verify_arch arm64 PomodoroBar.app/Contents/MacOS/PomodoroBar
