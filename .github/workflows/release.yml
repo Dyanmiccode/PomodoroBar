@@ -24,7 +24,7 @@ jobs:
           ./build.sh 2>build.log || { head -20 build.log | while read -r line; do echo "::error::$line"; done; exit 1; }
           plutil -lint PomodoroBar.app/Contents/Info.plist
           codesign --verify --strict PomodoroBar.app
-          lipo -verify_arch arm64 PomodoroBar.app/Contents/MacOS/PomodoroBar
+          file PomodoroBar.app/Contents/MacOS/PomodoroBar | grep -F "Mach-O 64-bit executable arm64"
           ditto -c -k --keepParent PomodoroBar.app "PomodoroBar-$TAG-macOS-arm64.zip"
           unzip -tq "PomodoroBar-$TAG-macOS-arm64.zip"
           shasum -a 256 "PomodoroBar-$TAG-macOS-arm64.zip" > SHA256SUMS.txt
