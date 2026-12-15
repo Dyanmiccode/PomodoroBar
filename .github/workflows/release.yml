@@ -12,7 +12,7 @@ jobs:
   release:
     runs-on: macos-15-intel
     env:
-      TAG: v1.0.0
+      TAG: v1.1.0
     steps:
       - uses: actions/checkout@v6
       - name: Build and verify the Apple silicon app
@@ -23,6 +23,7 @@ jobs:
           trap 'echo "::error::Failed $BASH_COMMAND"' ERR
           ./build.sh 2>build.log || { head -20 build.log | while read -r line; do echo "::error::$line"; done; exit 1; }
           plutil -lint PomodoroBar.app/Contents/Info.plist
+          test -s PomodoroBar.app/Contents/Resources/PomodoroBar.icns
           codesign --verify --strict PomodoroBar.app
           file PomodoroBar.app/Contents/MacOS/PomodoroBar | grep -F "Mach-O 64-bit executable arm64"
           ditto -c -k --keepParent PomodoroBar.app "PomodoroBar-$TAG-macOS-arm64.zip"
@@ -34,15 +35,16 @@ jobs:
         run: |
           gh release create "$TAG" --target "$GITHUB_SHA" --title "PomodoroBar $TAG" \
             "PomodoroBar-$TAG-macOS-arm64.zip" SHA256SUMS.txt --notes-file - <<'NOTES'
-          Start a 25-minute focus session from the Mac menu bar. The countdown keeps running when you close the Liquid Glass panel.
+          **Custom timers, YouTube ambience and a new orange clock icon**
 
-          - Click the timer to see progress, pause, resume or reset. Right-click for quick controls.
-          - Choose a local MP3 to loop during focus sessions. Playback pauses with the timer.
-          - Mute the music independently of the completion beep. PomodoroBar remembers your track and mute setting.
+          - Set a focus length from 1 to 180 minutes. PomodoroBar remembers it between launches.
+          - Choose **YouTube**, paste a video URL and start your timer. Keep the player window open. If autoplay is blocked, press Play in the video. Some videos restrict embedding.
+          - Pause, resume or mute music from the menu bar. Local MP3 playback remains available.
+          - Find PomodoroBar in Applications by its new orange clock icon.
 
           **Install on Apple silicon with macOS 26 or later**
 
-          Download **PomodoroBar-v1.0.0-macOS-arm64.zip** below, unzip it and move **PomodoroBar.app** to Applications. Open it and look for **25:00** in the menu bar.
+          Quit the previous version. Download **PomodoroBar-v1.1.0-macOS-arm64.zip** below, unzip it and move **PomodoroBar.app** to Applications. Open it and look for the countdown in the menu bar.
 
           The app is ad hoc signed and has no Apple notarisation. macOS may block the first launch. The README includes local build instructions.
           NOTES
