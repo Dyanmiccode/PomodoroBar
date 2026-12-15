@@ -12,6 +12,14 @@ A customisable focus timer that lives in your Mac’s menu bar. Start a session,
 
 The app is ad hoc signed and has no Apple notarisation. macOS may block the first launch. You can also build it locally using the instructions below.
 
+## Updates
+
+If you have v1.1.0 or earlier, quit PomodoroBar and replace the app in Applications with the latest download once.
+
+Starting with v1.2.0, PomodoroBar checks GitHub daily while running. Sparkle verifies the signed update feed and ZIP before extracting an update. Eligible updates download in the background and install when you quit. If an update needs attention, right-click the download arrow beside the timer and select **Update Available…**.
+
+Right-click the countdown to choose **Check for Updates…** at any time or toggle **Automatic Updates**. The checkmark means automatic checks and downloads are enabled.
+
 ## Set up a session
 
 Use the **Focus** stepper to choose 1–180 minutes. The default is 25 minutes. Hold a stepper button to adjust quickly. Reset an unfinished session before changing its length. The app remembers your choice.
@@ -45,4 +53,10 @@ cd PomodoroBar
 open PomodoroBar.app
 ```
 
-The build script compiles the Swift source, creates the app bundle and signs it locally. It uses Apple frameworks only.
+The build script compiles the Swift source, creates the app bundle and signs it locally. The script downloads a pinned [Sparkle](https://sparkle-project.org/) release, checks its SHA-256 digest and bundles the framework and its licence.
+
+## Publish a signed update
+
+1. Increment both version fields in `Info.plist` and update the tag and release notes in the release workflow. Push to main and verify the GitHub Actions build succeeded.
+2. On the signing Mac, run `./sign-release.sh` with the original signing key. Set `POMODORO_SIGNING_KEY` to the path of the private base64-encoded Ed25519 key file if stored in a different location. Keep the key outside the repository.
+3. Review and push the generated `appcast.xml` without editing it. This makes the release available to installed copies. A GitHub release alone does not update the signed feed.

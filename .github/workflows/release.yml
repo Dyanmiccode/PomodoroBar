@@ -12,7 +12,7 @@ jobs:
   release:
     runs-on: macos-15-intel
     env:
-      TAG: v1.1.0
+      TAG: v1.2.0
     steps:
       - uses: actions/checkout@v6
       - name: Build and verify the Apple silicon app
@@ -24,7 +24,9 @@ jobs:
           ./build.sh 2>build.log || { head -20 build.log | while read -r line; do echo "::error::$line"; done; exit 1; }
           plutil -lint PomodoroBar.app/Contents/Info.plist
           test -s PomodoroBar.app/Contents/Resources/PomodoroBar.icns
-          codesign --verify --strict PomodoroBar.app
+          test "$TAG" = "v$(plutil -extract CFBundleShortVersionString raw PomodoroBar.app/Contents/Info.plist)"
+          test -x PomodoroBar.app/Contents/Frameworks/Sparkle.framework/Versions/B/Autoupdate
+          codesign --verify --strict --deep PomodoroBar.app
           file PomodoroBar.app/Contents/MacOS/PomodoroBar | grep -F "Mach-O 64-bit executable arm64"
           ditto -c -k --keepParent PomodoroBar.app "PomodoroBar-$TAG-macOS-arm64.zip"
           unzip -tq "PomodoroBar-$TAG-macOS-arm64.zip"
@@ -35,16 +37,15 @@ jobs:
         run: |
           gh release create "$TAG" --target "$GITHUB_SHA" --title "PomodoroBar $TAG" \
             "PomodoroBar-$TAG-macOS-arm64.zip" SHA256SUMS.txt --notes-file - <<'NOTES'
-          **Custom timers, YouTube ambience and a new orange clock icon**
+          **Automatic updates**
 
-          - Set a focus length from 1 to 180 minutes. PomodoroBar remembers it between launches.
-          - Choose **YouTube**, paste a video URL and start your timer. Keep the player window open. If autoplay is blocked, press Play in the video. Some videos restrict embedding.
-          - Pause, resume or mute music from the menu bar. Local MP3 playback remains available.
-          - Find PomodoroBar in Applications by its new orange clock icon.
+          - PomodoroBar now checks for updates daily while running and downloads signed releases in the background. Eligible updates install when you quit.
+          - Right-click the timer to choose **Check for Updates…** or switch **Automatic Updates** off or on.
+          - When an update needs attention, look for the download arrow beside the countdown.
 
-          **Install on Apple silicon with macOS 26 or later**
+          **Upgrading from 1.1.0 or earlier**
 
-          Quit the previous version. Download **PomodoroBar-v1.1.0-macOS-arm64.zip** below, unzip it and move **PomodoroBar.app** to Applications. Open it and look for the countdown in the menu bar.
+          Quit PomodoroBar, download **PomodoroBar-v1.2.0-macOS-arm64.zip**, unzip it and replace the app in Applications. Open it from there. This one-time manual upgrade enables future automatic updates.
 
-          The app is ad hoc signed and has no Apple notarisation. macOS may block the first launch. The README includes local build instructions.
+          Requires Apple silicon and macOS 26 or later. The app is ad hoc signed and has no Apple notarisation. macOS may block the first launch.
           NOTES

@@ -4,6 +4,7 @@ import AVFoundation
 import UniformTypeIdentifiers
 import Combine
 import WebKit
+import Sparkle
 
 func youtubeID(_ input: String) -> String? {
     let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -283,7 +284,15 @@ struct Panel: View {
 }
 
 @main @MainActor
-final class PomodoroBar: NSObject, NSApplicationDelegate {
+final class PomodoroBar: NSObject, NSApplicationDelegate, @MainActor SPUStandardUserDriverDelegate {
+    private lazy var updates = SPUStandardUpdaterController(
+        startingUpdater: false, updaterDelegate: nil, userDriverDelegate: self
+    )
+    private var updateAvailable = false
+    private var automaticUpdates: Bool {
+        updates.updater.automaticallyChecksForUpdates && updates.updater.automaticallyDownloadsUpdates
+    }
+
     private let focus = Focus()
     private let popover = NSPopover()
     private lazy var item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -303,17 +312,33 @@ final class PomodoroBar: NSObject, NSApplicationDelegate {
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         button.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
         button.imagePosition = .imageLeading
-        button.toolTip = "Pomodoro • Right-click for music and controls"
         focus.changed = { [weak self] in self?.refresh() }
         refresh()
         popover.behavior = .transient
         popover.contentViewController = NSHostingController(rootView: Panel(focus: focus, youtube: { [weak self] in self?.youtube() }) { [weak self] in self?.choose() })
+        updates.startUpdater()
+    }
+
+    var supportsGentleScheduledUpdateReminders: Bool { true }
+
+    func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem, andInImmediateFocus immediateFocus: Bool) -> Bool {
+        // Show pending updates in the menu instead of interrupting a focus session.
+        updateAvailable = true
+        refresh()
+        return false
+    }
+
+    func standardUserDriverWillFinishUpdateSession() {
+        updateAvailable = false
+        refresh()
     }
 
     private func refresh() {
         item.button?.title = " " + focus.clock
         let symbol = focus.running ? "play.fill" : focus.seconds == 0 ? "checkmark.circle" : "timer"
-        item.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Pomodoro")
+        item.button?.image = NSImage(systemSymbolName: updateAvailable ? "arrow.down.circle.fill" : symbol,
+                                     accessibilityDescription: updateAvailable ? "Update available" : "Pomodoro")
+        item.button?.toolTip = updateAvailable ? "Right-click to review the update" : "Pomodoro • Right-click for music and controls"
     }
 
     @objc private func click() {
@@ -333,6 +358,13 @@ final class PomodoroBar: NSObject, NSApplicationDelegate {
             add(focus.muted ? "Unmute music" : "Mute music", #selector(mute))
             if focus.video != nil || focus.track != nil || focus.warning != nil { add("Remove music", #selector(remove)) }
             menu.addItem(.separator())
+            let check = menu.addItem(withTitle: updateAvailable ? "Update Available…" : "Check for Updates…",
+                                     action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)), keyEquivalent: "")
+            check.target = updates
+            let automatic = menu.addItem(withTitle: "Automatic Updates", action: #selector(toggleUpdates), keyEquivalent: "")
+            automatic.target = self
+            automatic.state = automaticUpdates ? .on : .off
+            menu.addItem(.separator())
             add("Quit Pomodoro", #selector(quit), key: "q")
             menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.minY), in: button)
         } else if popover.isShown {
@@ -340,6 +372,12 @@ final class PomodoroBar: NSObject, NSApplicationDelegate {
         } else {
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         }
+    }
+
+    @objc private func toggleUpdates() {
+        let enable = !automaticUpdates
+        updates.updater.automaticallyChecksForUpdates = enable
+        updates.updater.automaticallyDownloadsUpdates = enable
     }
 
     @objc private func toggle() { focus.toggle() }
