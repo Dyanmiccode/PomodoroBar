@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <title>PomodoroBar</title>
+    <sparkle:bundleIdentifier>local.pomodorobar.focus</sparkle:bundleIdentifier>
+    <item>
+      <title>PomodoroBar 1.2.0</title>
+      <sparkle:version>3</sparkle:version>
+      <sparkle:shortVersionString>1.2.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/Dyanmiccode/PomodoroBar/releases/tag/v1.2.0</link>
+      <enclosure url="https://github.com/Dyanmiccode/PomodoroBar/releases/download/v1.2.0/PomodoroBar-v1.2.0-macOS-arm64.zip" length="2689798" type="application/octet-stream" sparkle:edSignature="8Yf4JBHIcZ5kaaYrD7LUkj1Pxpg9U0pEymXlfclHKpQVUVzzMZlAOEweXHNy2APcq9YBElsMl5GthkeDQf3hBw=="></enclosure>
+    </item>
+  </channel>
+</rss><!-- sparkle-signatures:
+edSignature: XBWIlK7/T6kZz2Qa3m2e3fxERUEypJ7x9YOh1pel2p9mR3RvbtkkXO+IIGRI/9qT7ysRDm4jVXpUkgtTaqvOAw==
+length: 1149
+-->
